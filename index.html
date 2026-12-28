@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>今天吃什么？</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 20px; min-height: 100vh; display: grid; place-items: center;
+      color: #38291e; font: 16px/1.6 system-ui, sans-serif;
+      background: radial-gradient(#e9d5b6 1px, transparent 1px) 0 0 / 18px 18px #fff4df;
+    }
+    main {
+      width: min(100%, 410px); min-width: 0; padding: 32px; text-align: center;
+      background: #fffdf8; border: 2px solid; border-radius: 24px; box-shadow: 6px 6px #38291e;
+    }
+    h1 { margin: 0; font-size: 26px; }
+    .bowl { font-size: 64px; margin-top: 20px; }
+    output { display: block; margin: 0 0 26px; font-size: 24px; font-weight: bold; overflow-wrap: anywhere; }
+    button {
+      width: 100%; padding: 12px; border: 2px solid #38291e; border-radius: 14px;
+      background: #ffba45; color: inherit; font: inherit; font-weight: bold; cursor: pointer;
+    }
+    button:hover { background: #ffcc72; }
+    button:active { transform: translateY(2px); }
+    details { margin-top: 24px; border-top: 1px dashed #cbb9a5; padding-top: 18px; text-align: left; }
+    summary { cursor: pointer; }
+    textarea { width: 100%; margin-top: 10px; padding: 10px; border: 1px solid #ad9984; border-radius: 10px; font: inherit; resize: vertical; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>今天吃什么？</h1>
+    <div class="bowl" aria-hidden="true">🍜</div>
+    <output id="result" aria-live="polite">等你开签</output>
+    <button id="draw">帮我选一道</button>
+    <details>
+      <summary>编辑菜单</summary>
+      <label>用逗号或换行分隔菜名
+        <textarea id="menu" rows="4">番茄牛腩面，咖喱鸡饭，鲜虾馄饨，麻辣烫，牛肉汉堡，香菇滑鸡饭，酸菜鱼，水饺</textarea>
+      </label>
+    </details>
+  </main>
+  <script>
+    const menu = document.getElementById('menu');
+    const result = document.getElementById('result');
+    const draw = document.getElementById('draw');
+    let previous = '';
+
+    draw.onclick = () => {
+      const names = menu.value.split(/[,，\n]/).map(name => name.trim()).filter(Boolean);
+      const dishes = Array.from(new Set(names));
+      if (!dishes.length) {
+        result.textContent = '先加一道菜吧';
+        menu.closest('details').open = true;
+        menu.focus();
+        return;
+      }
+      const choices = dishes.length > 1 ? dishes.filter(name => name !== previous) : dishes;
+      previous = choices[Math.floor(Math.random() * choices.length)];
+      result.textContent = previous;
+      draw.textContent = dishes.length > 1 ? '换一道' : '再抽一次';
+    };
+  </script>
+</body>
+</html>
