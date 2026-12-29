@@ -48,7 +48,21 @@
     const draw = document.getElementById('draw');
     let previous = '';
 
-    draw.onclick = () => {
+    async function choose(dishes) {
+      if (location.protocol === 'file:') {
+        const choices = dishes.length > 1 ? dishes.filter(name => name !== previous) : dishes;
+        return choices[Math.floor(Math.random() * choices.length)];
+      }
+      const response = await fetch('/api/draw', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dishes, previous })
+      });
+      if (!response.ok) throw new Error('选餐失败');
+      return (await response.json()).dish;
+    }
+
+    draw.onclick = async () => {
       const names = menu.value.split(/[,，\n]/).map(name => name.trim()).filter(Boolean);
       const dishes = Array.from(new Set(names));
       if (!dishes.length) {
@@ -57,10 +71,16 @@
         menu.focus();
         return;
       }
-      const choices = dishes.length > 1 ? dishes.filter(name => name !== previous) : dishes;
-      previous = choices[Math.floor(Math.random() * choices.length)];
-      result.textContent = previous;
-      draw.textContent = dishes.length > 1 ? '换一道' : '再抽一次';
+      draw.disabled = true;
+      try {
+        previous = await choose(dishes);
+        result.textContent = previous;
+        draw.textContent = dishes.length > 1 ? '换一道' : '再抽一次';
+      } catch {
+        result.textContent = '选餐失败，请检查菜单或稍后重试';
+      } finally {
+        draw.disabled = false;
+      }
     };
   </script>
 </body>
