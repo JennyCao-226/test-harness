@@ -1,7 +1,7 @@
 pipeline:
   id: pipeline_94ed
   name: pipeline_94ed
-  description: Build the Go project on Harness Cloud.
+  description: Build the Go project on Harness Cloud and collect code metrics.
   tags:
     ai_generated: ""
   inputs:
@@ -26,4 +26,47 @@ pipeline:
         - id: go_build
           name: go build
           run:
-            script: go build ./...
+            script: |
+              START=$(date +%s)
+              go build ./...
+              RC=$?
+              END=$(date +%s)
+              echo "METRIC build_duration_seconds=$((END-START))"
+              echo "METRIC build_exit_code=$RC"
+              exit $RC
+        - id: code_metrics
+          name: code metrics
+          run:
+            script: |
+              echo "METRIC go_files=$(find . -name '*.go' -not -name '*_test.go' -not -path './vendor/*' | wc -l)"
+              echo "METRIC test_files=$(find . -name '*_test.go' -not -path './vendor/*' | wc -l)"
+              echo "METRIC go_loc=$(find . -name '*.go' -not -path './vendor/*' -print0 | xargs -0 cat 2>/dev/null | wc -l)"
+              echo "METRIC packages=$(go list ./... 2>/dev/null | wc -l)"
+              echo "METRIC direct_dependencies=$(go list -m -f '{{if not .Indirect}}{{if not .Main}}x{{end}}{{end}}' all 2>/dev/null | grep -c x)"
+              echo "METRIC total_dependencies=$(($(go list -m all 2>/dev/null | wc -l)-1))"
+              echo "METRIC todo_fixme_count=$(grep -rIE 'TODO|FIXME' --include='*.go' . 2>/dev/null | wc -l)"
+              echo "METRIC go_version=$(go env GOVERSION)"
+        - id: go_vet
+          name: go vet
+          run:
+            script: |
+              go vet ./... 2> vet.txt
+              echo "METRIC vet_issue_count=$(grep -c '' vet.txt)"
+              cat vet.txt
+              exit 0
+        - id: go_test
+          name: go test coverage
+          run:
+            script: |
+              START=$(date +%s)
+              go test -json -coverprofile=coverage.out ./... > test.json 2>/dev/null
+              END=$(date +%s)
+              echo "METRIC test_duration_seconds=$((END-START))"
+              echo "METRIC tests_passed=$(grep -c '\"Action\":\"pass\",\"Package\":[^,]*,\"Test\"' test.json)"
+              echo "METRIC tests_failed=$(grep -c '\"Action\":\"fail\",\"Package\":[^,]*,\"Test\"' test.json)"
+              if [ -f coverage.out ]; then
+                echo "METRIC coverage_percent=$(go tool cover -func=coverage.out | awk '/^total:/ {print $3}')"
+              else
+                echo "METRIC coverage_percent=n/a"
+              fi
+              exit 0
