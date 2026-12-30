@@ -1,5 +1,29 @@
 pipeline:
+  id: pipeline_94ed
+  name: pipeline_94ed
+  description: Build the Go project on Harness Cloud.
+  tags:
+    ai_generated: ""
+  inputs:
+    branch:
+      type: string
+      required: true
+      description: Branch to check out
+  clone:
+    enabled: true
+    connector: connector_Github_1a91
+    ref:
+      type: branch
+      name: ${{ inputs.branch }}
   stages:
-    - steps:
-        - run:
-            script: echo "hello world"
+    - id: build
+      name: build
+      runtime: cloud
+      platform:
+        os: linux
+        arch: amd64
+      steps:
+        - id: go_build
+          name: go build
+          run:
+            script: go build ./...
